@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alphacloud — Patient Management System</title>
+  <style>
+    :root {
+      --primary-blue: #0052CC;
+      --primary-blue-hover: #0747A6;
+      --secondary-blue: #E8F0FE;
+      --text-primary: #333333;
+      --text-secondary: #666666;
+      --text-muted: #757575;
+      --border-color: #E5E5E5;
+      --bg-main: #FFFFFF;
+      --bg-alt-row: #F8F9FA;
+      --bg-surface: #F4F5F7;
+      --success: #36B37E;
+      --danger: #DE350B;
+      --vip-gold: #FFD700;
+      --sidebar-width: 240px;
+      --sidebar-collapsed: 72px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --shadow-drawer: -8px 0 28px rgba(9, 30, 66, 0.14);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea { font-family: inherit; font-size: inherit; }
+    :focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+
+    .app-shell { display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--primary-blue);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 14px;
+      z-index: 30;
+      transition: width 0.2s ease;
+    }
+
+    .sidebar.collapsed { width: var(--sidebar-collapsed); padding: 20px 10px; }
+
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      padding: 4px 10px 18px; font-weight: 700; font-size: 16px;
+    }
+
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.2);
+      display: grid; place-items: center; flex-shrink: 0; font-weight: 800;
+    }
+
+    .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+
+    .nav-item button {
+      width: 100%; border: 0; background: transparent; color: rgba(255, 255, 255, 0.9);
+      display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+      border-radius: var(--radius-sm); cursor: pointer; text-align: left;
+    }
+
+    .nav-item button:hover { background: rgba(255, 255, 255, 0.14); color: #FFFFFF; }
+    .nav-item button[aria-current="page"] { background: var(--secondary-blue); color: var(--primary-blue); font-weight: 600; }
+
+    .nav-badge {
+      margin-left: auto; background: rgba(255, 255, 255, 0.22); color: #FFFFFF;
+      font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+    }
+    .nav-item button[aria-current="page"] .nav-badge { background: var(--primary-blue); }
+
+    .sidebar.collapsed .nav-label,
+    .sidebar.collapsed .nav-badge,
+    .sidebar.collapsed .brand-text,
+    .sidebar.collapsed .pro-card { display: none; }
+    .sidebar.collapsed .nav-item button { justify-content: center; padding: 10px; }
+
+    .pro-card { background: var(--bg-main); color: var(--text-primary); border-radius: var(--radius-md); padding: 14px; margin-top: 16px; }
+    .pro-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+    .pro-card p { margin: 0 0 12px; font-size: 12px; color: var(--text-secondary); line-height: 1.45; }
+
+    .btn-primary {
+      background: var(--primary-blue); color: #FFFFFF; border: 1px solid var(--primary-blue);
+      border-radius: var(--radius-sm); padding: 8px 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary:hover { background: var(--primary-blue-hover); }
+
+    .btn-secondary {
+      background: var(--bg-main); color: var(--primary-blue); border: 1px solid var(--primary-blue);
+      border-radius: var(--radius-sm); padding: 8px 14px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-secondary:hover { background: var(--secondary-blue); }
+
+    .btn-danger {
+      background: #FFF5F5; color: var(--danger); border: 1px solid #FFBDAD;
+      border-radius: var(--radius-sm); padding: 7px 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .btn-icon {
+      width: 36px; height: 36px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color); background: var(--bg-surface);
+      color: var(--text-primary); display: grid; place-items: center; cursor: pointer;
+    }
+
+    /* Main */
+    .main-area { flex: 1; margin-left: var(--sidebar-width); min-width: 0; transition: margin-left 0.2s ease; }
+    .sidebar.collapsed ~ .main-area { margin-left: var(--sidebar-collapsed); }
+
+    .top-header {
+      position: sticky; top: 0; z-index: 20; background: var(--bg-main);
+      border-bottom: 1px solid var(--border-color); padding: 16px 28px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .page-title { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; }
+    .page-subtitle { margin: 2px 0 0; font-size: 14px; color: var(--text-secondary); }
+    .header-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .search-box { position: relative; min-width: 240px; }
+    .search-box svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+    .search-box input {
+      width: 100%; height: 38px; padding: 0 12px 0 36px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color); background: var(--bg-alt-row); color: var(--text-primary);
+    }
+
+    .user-profile { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 999px; background: var(--secondary-blue);
+      color: var(--primary-blue); font-weight: 700; display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    .content-container { padding: 24px 28px 40px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .select-control { height: 36px; padding: 0 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-main); }
+
+    .bulk-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 16px; margin-bottom: 12px; border-radius: var(--radius-sm);
+      background: var(--secondary-blue); border: 1px solid #B3D4FF;
+    }
+    .bulk-bar.show { display: flex; }
+
+    .card { background: var(--bg-main); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: visible; }
+    .table-wrap { width: 100%; overflow-x: auto; overflow-y: hidden; }
+    table { width: 100%; border-collapse: collapse; min-width: 820px; }
+
+    thead th {
+      text-align: left; font-size: 14px; font-weight: 500; color: var(--text-secondary);
+      background: var(--bg-alt-row); border-bottom: 1px solid var(--border-color); padding: 12px 14px;
+    }
+
+    .sort-btn { border: 0; background: transparent; color: inherit; font-weight: inherit; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 6px; }
+
+    tbody tr { border-bottom: 1px solid var(--border-color); transition: background 0.12s ease; }
+    tbody tr:nth-child(even) { background: var(--bg-alt-row); }
+    tbody tr:hover { background: var(--secondary-blue); }
+    tbody td { padding: 14px; font-size: 14px; vertical-align: middle; position: relative; }
+
+    .patient-cell { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+    .patient-name-row { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+    .vip-badge { background: var(--vip-gold); color: #1F2937; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+    .patient-id { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: var(--success); }
+
+    .flag-chip { display: inline-flex; align-items: center; gap: 7px; }
+    .flag-svg { width: 20px; height: 14px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.12); flex-shrink: 0; }
+
+    .action-wrap { position: relative; display: inline-block; }
+    .row-menu-btn { border: 0; background: transparent; color: var(--text-secondary); width: 32px; height: 32px; border-radius: var(--radius-sm); cursor: pointer; font-size: 18px; }
+    .row-menu-btn:hover { background: rgba(0, 82, 204, 0.12); color: var(--primary-blue); }
+
+    .row-menu {
+      position: fixed;
+      width: 168px;
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 24px rgba(9, 30, 66, 0.16);
+      z-index: 70;
+      display: none;
+      padding: 4px;
+    }
+    .row-menu.open { display: block; }
+    .row-menu button {
+      width: 100%; border: 0; background: transparent; text-align: left; padding: 8px 10px;
+      border-radius: 4px; cursor: pointer; font-size: 13px; color: var(--text-primary);
+    }
+    .row-menu button:hover { background: var(--bg-surface); }
+    .row-menu button.danger { color: var(--danger); }
+
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-top: 1px solid var(--border-color); gap: 12px; flex-wrap: wrap;
+    }
+    .pagination-controls { display: flex; align-items: center; gap: 8px; }
+
+    .state-box { padding: 48px 20px; text-align: center; color: var(--text-secondary); }
+    .error-banner { color: var(--danger); font-weight: 600; margin-bottom: 10px; }
+
+    /* Drawer & Modal */
+    .backdrop { position: fixed; inset: 0; background: rgba(9, 30, 66, 0.45); z-index: 45; display: none; }
+    .backdrop.open { display: block; }
+
+    .drawer {
+      position: fixed; top: 0; right: -460px; width: min(440px, 100vw); height: 100vh;
+      background: var(--bg-main); box-shadow: var(--shadow-drawer); z-index: 50;
+      display: flex; flex-direction: column; transition: right 0.22s ease;
+    }
+    .drawer.open { right: 0; }
+    .drawer-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
+    .drawer-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .detail-item { background: var(--bg-alt-row); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .detail-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+    .detail-value { font-weight: 600; word-break: break-word; }
+
+    .appt-card { border: 1px solid var(--border-color); border-left: 4px solid var(--primary-blue); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px; }
+    .appt-status { display: inline-block; font-size: 12px; font-weight: 600; color: var(--success); background: rgba(54, 179, 126, 0.14); padding: 2px 8px; border-radius: 999px; margin-top: 6px; }
+
+    .modal { position: fixed; inset: 0; display: none; place-items: center; z-index: 60; padding: 16px; }
+    .modal.open { display: grid; }
+    .modal-card { width: min(520px, 100%); background: var(--bg-main); border-radius: var(--radius-md); border: 1px solid var(--border-color); padding: 22px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 18px; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field input, .form-field select, .form-field textarea { border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 10px; }
+
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #172B4D; color: #FFFFFF; padding: 12px 16px; border-radius: var(--radius-sm); z-index: 80; display: none; }
+    .toast.show { display: block; }
+
+    @media (max-width: 1199px) and (min-width: 768px) {
+      .sidebar:not(.expanded) { width: var(--sidebar-collapsed); padding: 20px 10px; }
+      .sidebar:not(.expanded) .nav-label,
+      .sidebar:not(.expanded) .nav-badge,
+      .sidebar:not(.expanded) .brand-text,
+      .sidebar:not(.expanded) .pro-card { display: none; }
+      .sidebar:not(.expanded) .nav-item button { justify-content: center; padding: 10px; }
+      .main-area { margin-left: var(--sidebar-collapsed); }
+    }
+
+    @media (max-width: 767px) {
+      .sidebar { width: var(--sidebar-collapsed); padding: 20px 10px; }
+      .sidebar .nav-label, .sidebar .nav-badge, .sidebar .brand-text, .sidebar .pro-card { display: none; }
+      .sidebar .nav-item button { justify-content: center; padding: 10px; }
+      .main-area { margin-left: var(--sidebar-collapsed); }
+      .top-header { padding: 14px 16px; }
+      .content-container { padding: 16px; }
+      .search-box { min-width: 100%; }
+      .form-grid, .detail-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation sidebar">
+      <div>
+        <div class="brand">
+          <span class="brand-badge" aria-hidden="true">AC</span>
+          <span class="brand-text">AlphaCloud</span>
+        </div>
+        <ul class="nav-list" id="navList">
+          <li class="nav-item"><button type="button" data-nav="Dashboard"><span aria-hidden="true">📊</span><span class="nav-label">Dashboard</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Patient" aria-current="page"><span aria-hidden="true">🧑‍⚕️</span><span class="nav-label">Patient</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Queue"><span aria-hidden="true">⏳</span><span class="nav-label">Queue</span><span class="nav-badge">2</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Consultation"><span aria-hidden="true">🩺</span><span class="nav-label">Consultation</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Warehouse"><span aria-hidden="true">📦</span><span class="nav-label">Warehouse</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Reports"><span aria-hidden="true">📑</span><span class="nav-label">Reports</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Appointment"><span aria-hidden="true">📅</span><span class="nav-label">Appointment</span><span class="nav-badge">5</span></button></li>
+          <li class="nav-item"><button type="button" data-nav="Settings"><span aria-hidden="true">⚙️</span><span class="nav-label">Settings</span></button></li>
+        </ul>
+      </div>
+
+      <div class="pro-card">
+        <h3>Update to Pro</h3>
+        <p>Unlock analytics, bulk exports, and automated reminders.</p>
+        <button type="button" class="btn-primary" style="width:100%" id="proBtn">Upgrade Now</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" class="btn-icon" id="toggleSidebarBtn" aria-label="Toggle sidebar">☰</button>
+          <div>
+            <h1 class="page-title">患者管理</h1>
+            <p class="page-subtitle">Manage patient records, nationalities, and upcoming appointments</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search" aria-label="Search patients" />
+          </div>
+          <button type="button" class="btn-primary" id="openAddModalBtn" aria-label="Add patient">+</button>
+          <div class="user-profile">
+            <div class="avatar" aria-hidden="true">DL</div>
+            <div>
+              <div style="font-weight:600;line-height:1.2">Dr. Lim</div>
+              <div style="font-size:12px;color:var(--text-secondary)">Attending Physician</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content-container">
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <select id="countryFilter" class="select-control" aria-label="Filter by country">
+              <option value="ALL">All Countries</option>
+              <option value="Malaysia">Malaysia</option>
+              <option value="Singapore">Singapore</option>
+              <option value="Japan">Japan</option>
+              <option value="United Kingdom">United Kingdom</option>
+            </select>
+            <select id="vipFilter" class="select-control" aria-label="Filter by VIP status">
+              <option value="ALL">All Patients</option>
+              <option value="VIP">VIP Only</option>
+              <option value="NORMAL">Standard</option>
+            </select>
+          </div>
+          <div class="toolbar-group">
+            <button type="button" class="btn-secondary" id="simErrorBtn">Simulate Error</button>
+            <button type="button" class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="bulk-bar" id="bulkBar" role="region" aria-label="Bulk actions">
+          <span id="bulkCount" style="font-weight:600">0 selected</span>
+          <div class="toolbar-group">
+            <button type="button" class="btn-secondary" id="bulkVipBtn">Toggle VIP</button>
+            <button type="button" class="btn-secondary" id="bulkExportBtn">Export Selected</button>
+            <button type="button" class="btn-danger" id="bulkDeleteBtn">Delete Selected</button>
+          </div>
+        </div>
+
+        <section class="card" aria-label="Patient list">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:42px"><input type="checkbox" id="selectAllCheckbox" aria-label="Select all patients on page" /></th>
+                  <th><button type="button" class="sort-btn" data-sort="name">Patient Name ↕</button></th>
+                  <th>Contact</th>
+                  <th><button type="button" class="sort-btn" data-sort="country">Nationality ↕</button></th>
+                  <th><button type="button" class="sort-btn" data-sort="datetime">Datetime ↕</button></th>
+                  <th style="width:72px">Action</th>
+                </tr>
+              </thead>
+              <tbody id="patientTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <div id="paginationInfo" style="color:var(--text-secondary)">Showing 0 of 0 results</div>
+            <div class="pagination-controls">
+              <button type="button" class="btn-secondary" id="prevPageBtn">Prev</button>
+              <span id="pageIndicator" style="font-weight:600;padding:0 6px">1 / 1</span>
+              <button type="button" class="btn-secondary" id="nextPageBtn">Next</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+
+  <aside class="drawer" id="detailDrawer" aria-label="Patient details" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 style="margin:0;font-size:18px" id="drawerName">Patient Details</h2>
+        <div style="font-size:12px;color:var(--text-muted)" id="drawerId"></div>
+      </div>
+      <button type="button" class="btn-icon" id="closeDrawerBtn" aria-label="Close drawer">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 id="modalTitle" style="margin:0;font-size:18px">Add Patient</h2>
+        <button type="button" class="btn-icon" id="closeModalBtn" aria-label="Close modal">✕</button>
+      </div>
+      <form id="addPatientForm">
+        <div class="form-grid">
+          <div class="form-field"><label for="pName">Full Name *</label><input id="pName" required placeholder="Tan Mei Ling" /></div>
+          <div class="form-field"><label for="pContact">Phone *</label><input id="pContact" required placeholder="+60 12-345 6789" /></div>
+          <div class="form-field"><label for="pEmail">Email</label><input id="pEmail" type="email" placeholder="name@example.com" /></div>
+          <div class="form-field">
+            <label for="pCountry">Country</label>
+            <select id="pCountry">
+              <option value="Malaysia">Malaysia</option>
+              <option value="Singapore">Singapore</option>
+              <option value="Japan">Japan</option>
+              <option value="United Kingdom">United Kingdom</option>
+            </select>
+          </div>
+          <div class="form-field"><label for="pDob">Date of Birth</label><input id="pDob" type="date" value="1995-04-12" /></div>
+          <div class="form-field"><label for="pIdDoc">NRIC / Passport</label><input id="pIdDoc" placeholder="950412-08-1234" /></div>
+          <div class="form-field"><label for="pOccupation">Occupation</label><input id="pOccupation" placeholder="Software Engineer" /></div>
+          <div class="form-field" style="justify-content:flex-end">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="pVip" /> VIP Patient</label>
+          </div>
+          <div class="form-field full"><label for="pRemarks">Medical Remarks / Allergies</label><textarea id="pRemarks" rows="2" placeholder="Penicillin allergy"></textarea></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px">
+          <button type="button" class="btn-secondary" id="cancelModalBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Save Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const FLAGS_SVG = {
+      Malaysia: `<svg class="flag-svg" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#fff"/><path d="M0 1.4h28M0 4.2h28M0 7h28M0 9.8h28M0 12.6h28M0 15.4h28M0 18.2h28" stroke="#CC0001" stroke-width="1.5"/><rect width="14" height="11" fill="#010066"/><circle cx="6.5" cy="5.5" r="3" fill="#FFCC00"/></svg>`,
+      Singapore: `<svg class="flag-svg" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="10" fill="#EF3340"/><rect y="10" width="28" height="10" fill="#fff"/><circle cx="8" cy="5" r="3" fill="#fff"/></svg>`,
+      Japan: `<svg class="flag-svg" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#fff"/><circle cx="14" cy="10" r="5" fill="#BC002D"/></svg>`,
+      "United Kingdom": `<svg class="flag-svg" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" fill="#012169"/><path d="M0 0l28 20M28 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0l28 20M28 0L0 20" stroke="#C8102E" stroke-width="2"/><path d="M14 0v20M0 10h28" stroke="#fff" stroke-width="6"/><path d="M14 0v20M0 10h28" stroke="#C8102E" stroke-width="3.4"/></svg>`
+    };
+
+    const INITIAL_PATIENTS = [
+      { id: "PT-1001", name: "Ahmad Faris", initials: "AF", vip: true, online: true, contact: "+60 12-481 9920", email: "ahmad.faris@example.com", country: "Malaysia", datetime: "2026-12-25T10:30:00", dob: "1988-06-14", idDoc: "880614-14-5123", occupation: "Architect", lastVisit: "12 Nov 2026 (25 mins)", remarks: "Mild amoxicillin allergy; routine BP check.", appointments: [{ date: "28 Dec 2026 · 09:30 AM", type: "General Checkup", doctor: "Dr. Lim", status: "Confirmed" }] },
+      { id: "PT-1002", name: "Sato Haruka", initials: "SH", vip: false, online: true, contact: "+81 90-4112-8831", email: "haruka.sato@example.jp", country: "Japan", datetime: "2026-12-24T15:45:00", dob: "1994-02-09", idDoc: "JP-8839201", occupation: "Product Designer", lastVisit: "03 Oct 2026 (40 mins)", remarks: "No known drug allergies.", appointments: [{ date: "30 Dec 2026 · 02:00 PM", type: "Dental Consultation", doctor: "Dr. Tan", status: "Confirmed" }] },
+      { id: "PT-1003", name: "Chloe Ng", initials: "CN", vip: true, online: false, contact: "+65 8123 4490", email: "chloe.ng@example.sg", country: "Singapore", datetime: "2026-12-23T09:15:00", dob: "1991-11-22", idDoc: "S9182734A", occupation: "Financial Analyst", lastVisit: "19 Aug 2026 (30 mins)", remarks: "Seasonal pollen allergy.", appointments: [] },
+      { id: "PT-1004", name: "Oliver Bennett", initials: "OB", vip: false, online: true, contact: "+44 7700 900412", email: "oliver.b@example.co.uk", country: "United Kingdom", datetime: "2026-12-22T17:00:00", dob: "1983-08-30", idDoc: "UK-5519204", occupation: "Consultant", lastVisit: "27 Jul 2026 (20 mins)", remarks: "No special notes.", appointments: [{ date: "04 Jan 2027 · 11:00 AM", type: "Blood Panel Review", doctor: "Dr. Lim", status: "Scheduled" }] },
+      { id: "PT-1005", name: "Nurul Huda", initials: "NH", vip: false, online: true, contact: "+60 16-772 3019", email: "nurul.huda@example.my", country: "Malaysia", datetime: "2026-12-21T11:20:00", dob: "1997-03-18", idDoc: "970318-08-6642", occupation: "Pharmacist", lastVisit: "05 Nov 2026 (15 mins)", remarks: "Lactose intolerant.", appointments: [] },
+      { id: "PT-1006", name: "Daniel Lee", initials: "DL", vip: true, online: false, contact: "+65 9345 1128", email: "daniel.lee@example.sg", country: "Singapore", datetime: "2026-12-20T14:10:00", dob: "1985-01-05", idDoc: "S8512903B", occupation: "Engineering Manager", lastVisit: "14 Sep 2026 (35 mins)", remarks: "Mild asthma.", appointments: [] }
+    ];
+
+    const state = {
+      patients: [...INITIAL_PATIENTS],
+      selectedIds: new Set(),
+      openMenuId: null,
+      search: "", country: "ALL", vip: "ALL",
+      sortBy: "datetime", sortDir: "desc",
+      page: 1, pageSize: 4,
+      loading: false, error: false
+    };
+
+    const tbody = document.getElementById("patientTableBody");
+    const backdrop = document.getElementById("backdrop");
+    const drawer = document.getElementById("detailDrawer");
+    const addModal = document.getElementById("addModal");
+    const toast = document.getElementById("toast");
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove("show"), 2600);
+    }
+
+    function formatTimestamp(iso) {
+      const d = new Date(iso);
+      const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      let h = d.getHours();
+      const ampm = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${String(d.getDate()).padStart(2,"0")} ${months[d.getMonth()]} ${d.getFullYear()} ${String(h).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")} ${ampm}`;
+    }
+
+    function calcAge(dob) {
+      const b = new Date(dob), now = new Date("2026-12-25");
+      let age = now.getFullYear() - b.getFullYear();
+      const m = now.getMonth() - b.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+      return age;
+    }
+
+    function getFilteredSorted() {
+      const q = state.search.trim().toLowerCase();
+      return state.patients
+        .filter(p => {
+          const matchQ = !q || [p.name, p.id, p.contact, p.country, p.email].some(v => (v || "").toLowerCase().includes(q));
+          const matchC = state.country === "ALL" || p.country === state.country;
+          const matchV = state.vip === "ALL" || (state.vip === "VIP" ? p.vip : !p.vip);
+          return matchQ && matchC && matchV;
+        })
+        .sort((a, b) => {
+          const cmp = String(a[state.sortBy] || "").localeCompare(String(b[state.sortBy] || ""));
+          return state.sortDir === "asc" ? cmp : -cmp;
+        });
+    }
+
+    function exportPatients(list, filename) {
+      const headers = ["ID,Name,VIP,Contact,Email,Country,Datetime"];
+      const lines = list.map(p => [p.id, p.name, p.vip ? "VIP" : "Standard", p.contact, p.email, p.country, formatTimestamp(p.datetime)]
+        .map(v => `"${String(v || "").replace(/"/g, '""')}"`).join(","));
+      const blob = new Blob([headers.concat(lines).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename}`);
+    }
+
+    function positionMenus() {
+      document.querySelectorAll(".row-menu.open").forEach(menu => {
+        const btn = menu.parentElement?.querySelector(".row-menu-btn");
+        if (!btn) return;
+        const rect = btn.getBoundingClientRect();
+        const menuHeight = menu.offsetHeight || 168;
+        const menuWidth = menu.offsetWidth || 168;
+        const pad = 12;
+
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top;
+
+        let top;
+        if (spaceBelow >= menuHeight + pad) {
+          top = rect.bottom + 4;
+        } else if (spaceAbove >= menuHeight + pad) {
+          top = rect.top - menuHeight - 4;
+        } else {
+          top = Math.max(pad, Math.min(window.innerHeight - menuHeight - pad, rect.bottom + 4));
+        }
+
+        const left = Math.max(pad, Math.min(window.innerWidth - menuWidth - pad, rect.right - menuWidth));
+        menu.style.top = `${top}px`;
+        menu.style.left = `${left}px`;
+      });
+    }
+
+    function render() {
+      const bulkBar = document.getElementById("bulkBar");
+      bulkBar.classList.toggle("show", state.selectedIds.size > 0);
+      document.getElementById("bulkCount").textContent = `${state.selectedIds.size} selected`;
+
+      if (state.loading) {
+        tbody.innerHTML = `<tr><td colspan="6" class="state-box">Loading patients...</td></tr>`;
+        return;
+      }
+      if (state.error) {
+        tbody.innerHTML = `<tr><td colspan="6" class="state-box"><div class="error-banner">Failed to load patients (simulated error)</div><button type="button" class="btn-primary" id="retryBtn">Retry</button></td></tr>`;
+        document.getElementById("retryBtn")?.addEventListener("click", () => { state.error = false; render(); });
+        return;
+      }
+
+      const filtered = getFilteredSorted();
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const start = (state.page - 1) * state.pageSize;
+      const rows = filtered.slice(start, start + state.pageSize);
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="state-box">No matching patient records.<br /><button type="button" class="btn-secondary" style="margin-top:12px" id="resetBtn">Reset Filters</button></td></tr>`;
+        document.getElementById("resetBtn")?.addEventListener("click", () => {
+          state.search = ""; state.country = "ALL"; state.vip = "ALL";
+          document.getElementById("searchInput").value = "";
+          document.getElementById("countryFilter").value = "ALL";
+          document.getElementById("vipFilter").value = "ALL";
+          render();
+        });
+      } else {
+        tbody.innerHTML = rows.map(p => `
+          <tr data-id="${p.id}">
+            <td><input type="checkbox" class="row-check" data-id="${p.id}" ${state.selectedIds.has(p.id) ? "checked" : ""} aria-label="Select ${p.name}" /></td>
+            <td>
+              <div class="patient-cell" data-open="${p.id}">
+                <div class="avatar">${p.initials}</div>
+                <div>
+                  <div class="patient-name-row">
+                    ${p.online ? '<span class="status-dot" title="Active"></span>' : ''}
+                    <span title="${p.name}">${p.name}</span>
+                    ${p.vip ? '<span class="vip-badge">VIP</span>' : ''}
+                  </div>
+                  <div class="patient-id">${p.id}</div>
+                </div>
+              </div>
+            </td>
+            <td title="${p.email || p.contact}">${p.contact}</td>
+            <td><span class="flag-chip">${FLAGS_SVG[p.country] || ""}<span>${p.country}</span></span></td>
+            <td>${formatTimestamp(p.datetime)}</td>
+            <td>
+              <div class="action-wrap">
+                <button type="button" class="row-menu-btn" data-menu="${p.id}" aria-expanded="${state.openMenuId === p.id}" aria-label="${p.name} actions">⋮</button>
+                <div class="row-menu ${state.openMenuId === p.id ? "open" : ""}" role="menu">
+                  <button type="button" data-act="detail" data-id="${p.id}">View Details</button>
+                  <button type="button" data-act="vip" data-id="${p.id}">${p.vip ? "Remove VIP" : "Mark VIP"}</button>
+                  <button type="button" data-act="csv" data-id="${p.id}">Export Row</button>
+                  <button type="button" class="danger" data-act="del" data-id="${p.id}">Delete</button>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("selectAllCheckbox").checked = rows.length > 0 && rows.every(r => state.selectedIds.has(r.id));
+      document.getElementById("paginationInfo").textContent = `Showing ${total === 0 ? 0 : start + 1}–${start + rows.length} of ${total} results`;
+      document.getElementById("pageIndicator").textContent = `${state.page} / ${totalPages}`;
+      document.getElementById("prevPageBtn").disabled = state.page <= 1;
+      document.getElementById("nextPageBtn").disabled = state.page >= totalPages;
+
+      requestAnimationFrame(positionMenus);
+    }
+
+    function openDrawer(id) {
+      const p = state.patients.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById("drawerName").textContent = p.name;
+      document.getElementById("drawerId").textContent = `${p.id} ${p.vip ? "· VIP" : ""}`;
+      document.getElementById("drawerBody").innerHTML = `
+        <div class="detail-grid">
+          <div class="detail-item"><div class="detail-label">Contact</div><div class="detail-value">${p.contact}</div></div>
+          <div class="detail-item"><div class="detail-label">Email</div><div class="detail-value" title="${p.email || "-"}">${p.email || "-"}</div></div>
+          <div class="detail-item"><div class="detail-label">Nationality</div><div class="detail-value"><span class="flag-chip">${FLAGS_SVG[p.country] || ""}<span>${p.country}</span></span></div></div>
+          <div class="detail-item"><div class="detail-label">Birthday / Age</div><div class="detail-value">${p.dob} (${calcAge(p.dob)} yrs)</div></div>
+          <div class="detail-item"><div class="detail-label">NRIC / Passport</div><div class="detail-value">${p.idDoc || "-"}</div></div>
+          <div class="detail-item"><div class="detail-label">Occupation</div><div class="detail-value">${p.occupation || "-"}</div></div>
+          <div class="detail-item" style="grid-column:1/-1"><div class="detail-label">Last Visit & Duration</div><div class="detail-value">${p.lastVisit}</div></div>
+          <div class="detail-item" style="grid-column:1/-1"><div class="detail-label">Medical Remarks / Allergies</div><div class="detail-value" title="${p.remarks}">${p.remarks}</div></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 10px;font-size:15px">Upcoming Appointments</h3>
+          ${p.appointments.length ? p.appointments.map(a => `
+            <div class="appt-card">
+              <div style="font-weight:600">${a.type}</div>
+              <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">${a.date} · ${a.doctor}</div>
+              <span class="appt-status">${a.status}</span>
+            </div>
+          `).join("") : '<div style="color:var(--text-secondary)">No upcoming appointments.</div>'}
+        </div>
+      `;
+      backdrop.classList.add("open");
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+    }
+
+    function closeOverlays() {
+      backdrop.classList.remove("open");
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+      addModal.classList.remove("open");
+    }
+
+    document.getElementById("toggleSidebarBtn").addEventListener("click", () => {
+      const sb = document.getElementById("sidebar");
+      if (window.innerWidth < 1200 && window.innerWidth >= 768) {
+        sb.classList.toggle("expanded");
+      } else {
+        sb.classList.toggle("collapsed");
+      }
+    });
+
+    document.getElementById("navList").addEventListener("click", e => {
+      const btn = e.target.closest("button[data-nav]");
+      if (!btn) return;
+      document.querySelectorAll("#navList button").forEach(b => b.removeAttribute("aria-current"));
+      btn.setAttribute("aria-current", "page");
+      showToast(`Switched to ${btn.dataset.nav}`);
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => { state.search = e.target.value; state.page = 1; render(); });
+    document.getElementById("countryFilter").addEventListener("change", e => { state.country = e.target.value; state.page = 1; render(); });
+    document.getElementById("vipFilter").addEventListener("change", e => { state.vip = e.target.value; state.page = 1; render(); });
+    document.getElementById("simErrorBtn").addEventListener("click", () => { state.error = true; render(); });
+    document.getElementById("exportCsvBtn").addEventListener("click", () => exportPatients(getFilteredSorted(), "patients.csv"));
+
+    document.querySelectorAll(".sort-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.sort;
+        state.sortDir = state.sortBy === key && state.sortDir === "asc" ? "desc" : "asc";
+        state.sortBy = key;
+        render();
+      });
+    });
+
+    document.getElementById("selectAllCheckbox").addEventListener("change", e => {
+      const filtered = getFilteredSorted();
+      const rows = filtered.slice((state.page - 1) * state.pageSize, state.page * state.pageSize);
+      rows.forEach(r => e.target.checked ? state.selectedIds.add(r.id) : state.selectedIds.delete(r.id));
+      render();
+    });
+
+    tbody.addEventListener("change", e => {
+      const cb = e.target.closest(".row-check");
+      if (!cb) return;
+      cb.checked ? state.selectedIds.add(cb.dataset.id) : state.selectedIds.delete(cb.dataset.id);
+      render();
+    });
+
+    tbody.addEventListener("click", e => {
+      const menuBtn = e.target.closest("[data-menu]");
+      if (menuBtn) {
+        e.stopPropagation();
+        state.openMenuId = state.openMenuId === menuBtn.dataset.menu ? null : menuBtn.dataset.menu;
+        render();
+        return;
+      }
+      const actBtn = e.target.closest("[data-act]");
+      if (actBtn) {
+        const id = actBtn.dataset.id, act = actBtn.dataset.act;
+        const p = state.patients.find(x => x.id === id);
+        state.openMenuId = null;
+        if (act === "detail") openDrawer(id);
+        else if (act === "vip" && p) { p.vip = !p.vip; showToast(`${p.name} VIP status updated`); }
+        else if (act === "csv" && p) exportPatients([p], `${p.id}.csv`);
+        else if (act === "del") { state.patients = state.patients.filter(x => x.id !== id); state.selectedIds.delete(id); showToast("Patient deleted"); }
+        render();
+        return;
+      }
+      const openCell = e.target.closest("[data-open]");
+      if (openCell) openDrawer(openCell.dataset.open);
+    });
+
+    document.addEventListener("click", () => {
+      if (state.openMenuId) { state.openMenuId = null; render(); }
+    });
+
+    window.addEventListener("resize", positionMenus);
+    window.addEventListener("scroll", positionMenus, true);
+
+    document.getElementById("bulkVipBtn").addEventListener("click", () => {
+      state.patients.forEach(p => { if (state.selectedIds.has(p.id)) p.vip = !p.vip; });
+      showToast("Bulk VIP status updated");
+      render();
+    });
+
+    document.getElementById("bulkExportBtn").addEventListener("click", () => {
+      exportPatients(state.patients.filter(p => state.selectedIds.has(p.id)), "selected-patients.csv");
+    });
+
+    document.getElementById("bulkDeleteBtn").addEventListener("click", () => {
+      state.patients = state.patients.filter(p => !state.selectedIds.has(p.id));
+      state.selectedIds.clear();
+      showToast("Selected patients deleted");
+      render();
+    });
+
+    document.getElementById("prevPageBtn").addEventListener("click", () => { state.page--; render(); });
+    document.getElementById("nextPageBtn").addEventListener("click", () => { state.page++; render(); });
+
+    document.getElementById("openAddModalBtn").addEventListener("click", () => { backdrop.classList.add("open"); addModal.classList.add("open"); });
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeOverlays);
+    document.getElementById("closeModalBtn").addEventListener("click", closeOverlays);
+    document.getElementById("cancelModalBtn").addEventListener("click", closeOverlays);
+    backdrop.addEventListener("click", closeOverlays);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { state.openMenuId = null; closeOverlays(); render(); } });
+
+    document.getElementById("addPatientForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("pName").value.trim();
+      const initials = name.split(/\s+/).map(s => s[0]).join("").slice(0, 2).toUpperCase() || "PT";
+      state.patients.unshift({
+        id: `PT-${1000 + state.patients.length + 1}`, name, initials,
+        vip: document.getElementById("pVip").checked, online: true,
+        contact: document.getElementById("pContact").value.trim(),
+        email: document.getElementById("pEmail").value.trim(),
+        country: document.getElementById("pCountry").value,
+        datetime: new Date().toISOString(),
+        dob: document.getElementById("pDob").value || "1995-01-01",
+        idDoc: document.getElementById("pIdDoc").value.trim() || "-",
+        occupation: document.getElementById("pOccupation").value.trim() || "-",
+        lastVisit: "Initial registration",
+        remarks: document.getElementById("pRemarks").value.trim() || "No special notes.",
+        appointments: []
+      });
+      e.target.reset(); closeOverlays(); render(); showToast(`Added ${name}`);
+    });
+
+    document.getElementById("proBtn").addEventListener("click", () => showToast("Pro plan preview ready"));
+
+    render();
+  </script>
+</body>
+</html>
